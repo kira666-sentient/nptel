@@ -163,7 +163,7 @@
             color: transparent;
             opacity: 0;
             filter: url(#magical-burn);
-            will-change: opacity, color, text-shadow, transform;
+            /* will-change removed to prevent mobile GPU bounds clipping */
         }
 
         .title-text {
@@ -413,7 +413,7 @@
 
     <!-- SVG Displacement Filter — synced to 3.5s -->
     <svg width="0" height="0" style="position: absolute; z-index: -1;">
-        <filter id="magical-burn" x="-50%" y="-50%" width="200%" height="200%">
+        <filter id="magical-burn" x="-50%" y="-50%" width="200%" height="200%" color-interpolation-filters="sRGB">
             <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" result="noise">
                 <animate attributeName="baseFrequency" values="0.04;0.09;0.04" dur="2.5s" repeatCount="indefinite" />
             </feTurbulence>
