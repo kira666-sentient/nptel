@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Arcane Scroll</title>
+    <style>
+        :root {
+            --bg-dark: #0a0a0c;
+            --ink: #110701;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            font-family: 'Georgia', serif;
+        }
+
+        /* --- THE PARCHMENT --- */
+        .scroll-container {
+            position: relative;
+            width: 95vw;
+            max-width: 900px;
+            height: 90vh;
+            max-height: 600px;
+            background-color: #e8dcc4;
+            background-image:
+                radial-gradient(circle at center, transparent 20%, rgba(139, 69, 19, 0.7) 100%),
+                repeating-linear-gradient(45deg, transparent, transparent 2px, rgba(0, 0, 0, 0.03) 2px, rgba(0, 0, 0, 0.04) 4px);
+            box-shadow: 0 0 50px rgba(0, 0, 0, 0.9), inset 0 0 60px rgba(92, 44, 6, 0.9);
+            border: 2px solid #4a2004;
+            border-radius: 3px;
+            overflow: hidden;
+            box-sizing: border-box;
+            padding: 35px 40px;
+            will-change: transform;
+        }
+
+        /* --- THE TABLE LAYER --- */
+        .table-layer {
+            position: absolute;
+            top: 35px;
+            left: 40px;
+            right: 40px;
+            bottom: 35px;
+            transition: opacity 0.4s ease;
+        }
+
+        .table-layer h2 {
+            color: var(--ink);
+            text-align: center;
+            border-bottom: 2px solid var(--ink);
+            padding-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-top: 0;
+            font-size: 1.1rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        th {
+            padding: 9px 6px;
+            text-align: left;
+            border-bottom: 2px solid var(--ink);
+            color: var(--ink);
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        td {
+            padding: 9px 6px;
+            text-align: left;
+            border-bottom: 1px dashed rgba(43, 17, 0, 0.2);
+            color: var(--ink);
+            font-size: 0.85rem;
+        }
+
+        td:first-child { text-align: center; width: 24px; }
+        td:nth-child(4), th:nth-child(4) { text-align: center; }
+        td:nth-child(5), th:nth-child(5) { text-align: center; font-weight: 600; }
+
+        tr { cursor: pointer; }
+        tbody tr:hover { background-color: rgba(43, 17, 0, 0.08); }
+
+        /* --- THE MAGIC BURN LAYER --- */
+        .magic-layer {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding-top: 30px;
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            flex-direction: column;
+            will-change: opacity;
+            box-sizing: border-box;
+        }
+
+        .flash-halo {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            width: 120%; height: 100%;
+            background: radial-gradient(ellipse at center,
+                rgba(255, 200, 50, 0.7) 0%,
+                rgba(255, 80, 0, 0.4) 25%,
+                transparent 55%);
+            opacity: 0; z-index: 0;
+            mix-blend-mode: color-dodge;
+            filter: blur(25px);
+            will-change: opacity, transform;
+        }
+
+        .scorch-halo {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            width: 100%; height: 80%;
+            background: radial-gradient(ellipse at center,
+                rgba(30, 10, 0, 0.35) 0%,
+                rgba(20, 5, 0, 0.1) 45%,
+                transparent 75%);
+            opacity: 0; z-index: 0;
+            mix-blend-mode: multiply;
+            filter: blur(15px);
+            will-change: opacity;
+        }
+
+        .magic-text-container {
+            position: relative;
+            z-index: 1;
+            width: 90%;
+            margin: 0 auto;
+            max-height: 540px;
+            overflow: hidden;
+        }
+
+        /* After burn completes, allow scrolling but hide scrollbar */
+        .magic-text-container.scrollable {
+            overflow-y: auto;
+            scrollbar-width: none; /* Firefox */
+            -ms-overflow-style: none; /* IE/Edge */
+        }
+        .magic-text-container.scrollable::-webkit-scrollbar {
+            display: none; /* Chrome/Safari */
+        }
+
+        .magic-text {
+            color: transparent;
+            opacity: 0;
+            filter: url(#magical-burn);
+            will-change: opacity, color, text-shadow, transform;
+        }
+
+        .title-text {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            line-height: 1.2;
+            text-align: center;
+        }
+
+        .detail-text {
+            font-size: 0.85rem;
+            font-style: normal;
+            line-height: 1.5;
+            font-weight: 500;
+            text-align: center;
+        }
+
+        .detail-text .info-line {
+            margin-bottom: 4px;
+        }
+
+        .detail-text .section-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin: 10px 0 6px;
+            opacity: 0.7;
+        }
+
+        .detail-text .totals {
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        /* --- Mini stats table inside burn reveal --- */
+        .stats-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 6px;
+            font-size: 0.78rem;
+        }
+
+        .stats-table th {
+            padding: 5px 4px;
+            font-size: 0.65rem;
+            border-bottom: 1px solid rgba(43, 17, 0, 0.3);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: inherit;
+        }
+
+        .stats-table td {
+            padding: 4px;
+            border-bottom: 1px dashed rgba(43, 17, 0, 0.15);
+            text-align: center;
+            font-size: 0.78rem;
+            color: inherit;
+        }
+
+        .stats-table td:first-child,
+        .stats-table th:first-child {
+            text-align: left;
+            width: auto;
+        }
+
+        /* --- ACTIVE ANIMATION STATES --- */
+        .scroll-container.active .table-layer {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+        .scroll-container.active .magic-layer {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+        }
+        .scroll-container.active .flash-halo {
+            animation: haloFlash 1.5s ease-out forwards;
+        }
+        .scroll-container.active .scorch-halo {
+            animation: haloSmolder 3.5s ease-out forwards;
+        }
+        .scroll-container.active .magic-text {
+            animation: textIgnite 3.5s ease-out forwards;
+        }
+
+        @keyframes haloFlash {
+            0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.2); }
+            15%  { opacity: 1; transform: translate(-50%, -50%) scale(0.8); }
+            100% { opacity: 0; transform: translate(-50%, -50%) scale(1.3); }
+        }
+        @keyframes haloSmolder {
+            0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.6); }
+            40%  { opacity: 0.9; }
+            100% { opacity: 0.7; transform: translate(-50%, -50%) scale(1); }
+        }
+        @keyframes textIgnite {
+            0% {
+                opacity: 0; color: transparent;
+                text-shadow: 0 0 8px #fff, 0 0 20px #ffea00, 0 0 35px #ff3300;
+                transform: scale(1.12);
+            }
+            12% {
+                opacity: 1; color: #fff;
+                text-shadow: 0 0 6px #fff, 0 0 14px #ffcc00, 0 0 25px #ff0000;
+                transform: scale(1.08);
+            }
+            35% {
+                color: #ffcc00;
+                text-shadow: 0 0 4px #fff, 0 0 8px #ff6600, 0 0 16px #cc0000;
+                transform: scale(1.03);
+            }
+            55% {
+                color: #dd3300;
+                text-shadow: 0 0 2px #ffaa00, 0 0 6px #880000;
+                transform: scale(1.01);
+            }
+            80% {
+                color: #3a1200;
+                text-shadow: 0 0 1px #330000;
+                transform: scale(1.0);
+            }
+            100% {
+                opacity: 1; color: var(--ink);
+                text-shadow: none; transform: scale(1);
+            }
+        }
+
+        .hint {
+            position: absolute;
+            bottom: 20px; right: 30px;
+            font-size: 0.7rem;
+            color: rgba(43, 17, 0, 0.6);
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            opacity: 0;
+        }
+        .scroll-container.active .hint {
+            animation: fadeInHint 1s 4s forwards;
+        }
+        @keyframes fadeInHint { to { opacity: 1; } }
+
+        /* --- RESPONSIVE DESIGN --- */
+        @media (max-width: 768px) {
+            .scroll-container {
+                padding: 20px 15px;
+                height: 95vh;
+                max-height: 800px;
+            }
+            .table-layer {
+                top: 20px; left: 10px; right: 10px; bottom: 20px;
+                overflow-x: auto;
+            }
+            .table-layer table {
+                white-space: nowrap;
+            }
+            .table-layer h2 {
+                font-size: 0.95rem;
+                padding-bottom: 6px;
+            }
+            th, td {
+                font-size: 0.75rem;
+                padding: 8px 6px;
+            }
+            .magic-text-container {
+                width: 95%;
+            }
+            .title-text {
+                font-size: 1.1rem;
+                margin-bottom: 8px;
+            }
+            .detail-text {
+                font-size: 0.75rem;
+            }
+            .stats-table {
+                display: block;
+                overflow-x: auto;
+                white-space: nowrap;
+            }
+            .hint {
+                bottom: 10px; right: 15px;
+                font-size: 0.6rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="scroll-container" id="scrollContainer" onmouseleave="resetUI()">
+
+        <div class="table-layer">
+            <h2>B.Tech VII Sem — NPTEL Electives</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Course Title</th>
+                        <th>Institute</th>
+                        <th>Duration</th>
+                        <th>Avg '25</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr onclick="revealCourse(0)">
+                        <td>1</td><td>Advances in UHV Transmission</td><td>IISc Bangalore</td><td>8 Wk</td><td>47.97</td>
+                    </tr>
+                    <tr onclick="revealCourse(1)">
+                        <td>2</td><td>Dc Microgrid & Control System</td><td>IIT Roorkee</td><td>8 Wk</td><td>56.66</td>
+                    </tr>
+                    <tr onclick="revealCourse(2)">
+                        <td>3</td><td>Advance Power Electronics</td><td>IIT Roorkee</td><td>8 Wk</td><td>57.20</td>
+                    </tr>
+                    <tr onclick="revealCourse(3)">
+                        <td>4</td><td>Ethical Hacking</td><td>IIT Kharagpur</td><td>12 Wk</td><td>53.34</td>
+                    </tr>
+                    <tr onclick="revealCourse(4)">
+                        <td>5</td><td>Economic Ops & Control of Power Sys.</td><td>IIT Kanpur</td><td>12 Wk</td><td>58.38</td>
+                    </tr>
+                    <tr onclick="revealCourse(5)">
+                        <td>6</td><td>Power Elec. Applications in Power Sys.</td><td>IIT Guwahati</td><td>12 Wk</td><td>51.85</td>
+                    </tr>
+                    <tr onclick="revealCourse(6)">
+                        <td>7</td><td>Intro to AI in Robotics</td><td>IIT Roorkee</td><td>12 Wk</td><td>—</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="magic-layer">
+            <div class="flash-halo"></div>
+            <div class="scorch-halo"></div>
+
+            <div class="magic-text-container" id="magicContainer">
+                <div class="magic-text title-text" id="magicTitle"></div>
+                <div class="magic-text detail-text" id="magicDetails"></div>
+            </div>
+
+            <div class="hint">Focus away to return</div>
+        </div>
+
+    </div>
+
+    <!-- SVG Displacement Filter — synced to 3.5s -->
+    <svg width="0" height="0" style="position: absolute; z-index: -1;">
+        <filter id="magical-burn" x="-50%" y="-50%" width="200%" height="200%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" result="noise">
+                <animate attributeName="baseFrequency" values="0.04;0.09;0.04" dur="2.5s" repeatCount="indefinite" />
+            </feTurbulence>
+            <feDisplacementMap in="SourceGraphic" in2="noise" scale="0" xChannelSelector="R" yChannelSelector="G">
+                <animate id="burnAnim"
+                    attributeName="scale"
+                    values="180; 30; 3; 0"
+                    keyTimes="0; 0.35; 0.7; 1"
+                    dur="3.5s"
+                    begin="indefinite"
+                    fill="freeze"
+                    calcMode="spline"
+                    keySplines="0.3 0.8 0.2 1; 0.2 0.6 0.4 1; 0.4 0 0.6 1" />
+            </feDisplacementMap>
+        </filter>
+    </svg>
+
+    <script>
+        // ===== ALL COURSE DATA =====
+        const courses = [
+            {
+                title: "Advances in UHV Transmission & Distribution",
+                prof: "Prof. Subba Reddy B",
+                inst: "IISc Bangalore",
+                dur: "8 Weeks",
+                start: "Jul 20, 2026",
+                totals: { enrolled: "22,816", registered: "4,468", certified: "3,083" },
+                sessions: [
+                    { period: "Jul–Sep 2017", enrolled: 2546, certified: 179, avg: 68.91, min: 20, max: 99, sd: 15.79, toppers: 9 },
+                    { period: "Jan–Mar 2019", enrolled: 3031, certified: 335, avg: 62.77, min: 26, max: 97, sd: 13.67, toppers: 20 },
+                    { period: "Sep–Nov 2020", enrolled: 4817, certified: 320, avg: 63.04, min: 25, max: 96, sd: 13.83, toppers: 23 },
+                    { period: "Jul–Sep 2021", enrolled: 2259, certified: 124, avg: 43.02, min: 14, max: 77, sd: 11.25, toppers: 10 },
+                    { period: "Jul–Dec 2022", enrolled: 2829, certified: 627, avg: 51.71, min: 13, max: 88, sd: 9.71, toppers: 34 },
+                    { period: "Jul–Sep 2023", enrolled: 2795, certified: 598, avg: 51.07, min: 19, max: 84, sd: 9.01, toppers: 36 },
+                    { period: "Jul–Sep 2024", enrolled: 2531, certified: 530, avg: 50.70, min: 18, max: 86, sd: 11.70, toppers: 31 },
+                    { period: "Jul–Sep 2025", enrolled: 2008, certified: 370, avg: 47.97, min: 13, max: 83, sd: 10.82, toppers: 19 },
+                ]
+            },
+            {
+                title: "Dc Microgrid & Control System",
+                prof: "Prof. Avik Bhattacharya",
+                inst: "IIT Roorkee",
+                dur: "8 Weeks",
+                start: "Jul 20, 2026",
+                totals: { enrolled: "11,391", registered: "2,016", certified: "1,467" },
+                sessions: [
+                    { period: "Jul–Sep 2019", enrolled: 2915, certified: 417, avg: 63.29, min: 27, max: 90, sd: 12.51, toppers: 29 },
+                    { period: "Sep–Nov 2020", enrolled: 2100, certified: 144, avg: 68.66, min: 29, max: 95, sd: 13.13, toppers: 7 },
+                    { period: "Jul–Sep 2021", enrolled: 1097, certified: 124, avg: 59.24, min: 28, max: 91, sd: 13.81, toppers: 6 },
+                    { period: "Jul–Dec 2022", enrolled: 1052, certified: 159, avg: 62.50, min: 29, max: 98, sd: 17.42, toppers: 8 },
+                    { period: "Jul–Sep 2023", enrolled: 1595, certified: 154, avg: 58.66, min: 17, max: 93, sd: 14.57, toppers: 10 },
+                    { period: "Jul–Sep 2024", enrolled: 1259, certified: 250, avg: 68.63, min: 27, max: 92, sd: 12.23, toppers: 13 },
+                    { period: "Jul–Sep 2025", enrolled: 1373, certified: 219, avg: 56.66, min: 14, max: 95, sd: 13.34, toppers: 11 },
+                ]
+            },
+            {
+                title: "Advance Power Electronics & Control",
+                prof: "Prof. Avik Bhattacharya",
+                inst: "IIT Roorkee",
+                dur: "8 Weeks",
+                start: "Jul 20, 2026",
+                totals: { enrolled: "33,117", registered: "2,981", certified: "1,804" },
+                sessions: [
+                    { period: "Jan–Mar 2019", enrolled: 5518, certified: 455, avg: 48.44, min: 16, max: 87, sd: 10.74, toppers: 25 },
+                    { period: "Jan–Mar 2020", enrolled: 6839, certified: 26, avg: 49.76, min: 30, max: 75, sd: 9.41, toppers: 2 },
+                    { period: "Jul–Dec 2022", enrolled: 5085, certified: 153, avg: 49.53, min: 20, max: 78, sd: 10.72, toppers: 9 },
+                    { period: "Jul–Sep 2023", enrolled: 6782, certified: 357, avg: 48.64, min: 14, max: 88, sd: 12.21, toppers: 20 },
+                    { period: "Jul–Sep 2024", enrolled: 4364, certified: 393, avg: 57.11, min: 19, max: 92, sd: 12.49, toppers: 20 },
+                    { period: "Jul–Sep 2025", enrolled: 4529, certified: 420, avg: 57.20, min: 13, max: 91, sd: 15.07, toppers: 29 },
+                ]
+            },
+            {
+                title: "Ethical Hacking",
+                prof: "Prof. Indranil Sengupta",
+                inst: "IIT Kharagpur",
+                dur: "12 Weeks",
+                start: "Jul 20, 2026",
+                totals: { enrolled: "2,87,541", registered: "67,340", certified: "26,914" },
+                sessions: [
+                    { period: "Jul–Oct 2019", enrolled: 46864, certified: 2097, avg: 54.41, min: 8, max: 97, sd: 18.38, toppers: 117 },
+                    { period: "Jan–Apr 2022", enrolled: 45800, certified: 2822, avg: 45.57, min: 7, max: 95, sd: 13.59, toppers: 159 },
+                    { period: "Jan–Apr 2023", enrolled: 47443, certified: 2228, avg: 45.59, min: 5, max: 97, sd: 13.65, toppers: 116 },
+                    { period: "Jul–Oct 2023", enrolled: 49975, certified: 4376, avg: 49.08, min: 6, max: 98, sd: 15.70, toppers: 248 },
+                    { period: "Jul–Oct 2024", enrolled: 47738, certified: 6948, avg: 51.42, min: 6, max: 100, sd: 15.33, toppers: 369 },
+                    { period: "Jul–Oct 2025", enrolled: 49823, certified: 8443, avg: 53.34, min: 7, max: 97, sd: 13.55, toppers: 451 },
+                ]
+            },
+            {
+                title: "Economic Ops & Control of Power Systems",
+                prof: "Prof. Gururaj M. Vishwanath, Prof. N. P. Padhy",
+                inst: "IIT Kanpur",
+                dur: "12 Weeks",
+                start: "Jul 20, 2026",
+                totals: { enrolled: "4,299", registered: "1,223", certified: "458" },
+                sessions: [
+                    { period: "Jul–Oct 2023", enrolled: 1740, certified: 7, avg: 29.28, min: 10, max: 65, sd: 6.41, toppers: 1 },
+                    { period: "Jul–Oct 2024", enrolled: 1351, certified: 160, avg: 47.25, min: 21, max: 91, sd: 12.19, toppers: 3 },
+                    { period: "Jul–Oct 2025", enrolled: 1208, certified: 291, avg: 58.38, min: 23, max: 100, sd: 12.42, toppers: 15 },
+                ]
+            },
+            {
+                title: "Power Electronics Applications in Power Systems",
+                prof: "Prof. Sanjib Ganguly",
+                inst: "IIT Guwahati",
+                dur: "12 Weeks",
+                start: "Jul 20, 2026",
+                totals: { enrolled: "3,636", registered: "618", certified: "302" },
+                sessions: [
+                    { period: "Jul–Oct 2024", enrolled: 1782, certified: 116, avg: 50.89, min: 21, max: 98, sd: 17.71, toppers: 7 },
+                    { period: "Jul–Oct 2025", enrolled: 1854, certified: 186, avg: 51.85, min: 18, max: 93, sd: 14.36, toppers: 10 },
+                ]
+            },
+            {
+                title: "Intro to Application of AI to Robotics",
+                prof: "Prof. Pushparaj Mani Pathak",
+                inst: "IIT Roorkee",
+                dur: "12 Weeks",
+                start: "Jul 20, 2026",
+                totals: null,
+                sessions: []
+            },
+        ];
+
+        // ===== DOM REFS =====
+        const container = document.getElementById('scrollContainer');
+        const magicTitle = document.getElementById('magicTitle');
+        const magicDetails = document.getElementById('magicDetails');
+        const magicContainer = document.getElementById('magicContainer');
+        const burnAnim = document.getElementById('burnAnim');
+
+        // ===== SOUND DESIGN =====
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        let audioCtx;
+
+        function playMagicSound() {
+            if (!audioCtx) audioCtx = new AudioCtx();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const t = audioCtx.currentTime;
+
+            // Boom
+            const boomOsc = audioCtx.createOscillator();
+            const boomGain = audioCtx.createGain();
+            boomOsc.type = 'sine';
+            boomOsc.frequency.setValueAtTime(120, t);
+            boomOsc.frequency.exponentialRampToValueAtTime(25, t + 0.8);
+            boomGain.gain.setValueAtTime(0, t);
+            boomGain.gain.linearRampToValueAtTime(0.6, t + 0.08);
+            boomGain.gain.exponentialRampToValueAtTime(0.01, t + 1.5);
+            boomOsc.connect(boomGain);
+            boomGain.connect(audioCtx.destination);
+            boomOsc.start(t);
+            boomOsc.stop(t + 1.5);
+
+            // Fire roar
+            const bufLen = audioCtx.sampleRate * 3;
+            const buf = audioCtx.createBuffer(1, bufLen, audioCtx.sampleRate);
+            const d = buf.getChannelData(0);
+            let prev = 0;
+            for (let i = 0; i < bufLen; i++) {
+                const w = Math.random() * 2 - 1;
+                d[i] = (prev + 0.02 * w) / 1.02;
+                prev = d[i];
+                d[i] *= 3.5;
+            }
+            const noiseSrc = audioCtx.createBufferSource();
+            noiseSrc.buffer = buf;
+            const noiseLPF = audioCtx.createBiquadFilter();
+            noiseLPF.type = 'bandpass';
+            noiseLPF.frequency.setValueAtTime(800, t);
+            noiseLPF.frequency.exponentialRampToValueAtTime(80, t + 2.5);
+            noiseLPF.Q.value = 0.7;
+            const noiseGain = audioCtx.createGain();
+            noiseGain.gain.setValueAtTime(0, t);
+            noiseGain.gain.linearRampToValueAtTime(0.35, t + 0.15);
+            noiseGain.gain.setValueAtTime(0.35, t + 0.5);
+            noiseGain.gain.exponentialRampToValueAtTime(0.01, t + 3);
+            noiseSrc.connect(noiseLPF);
+            noiseLPF.connect(noiseGain);
+            noiseGain.connect(audioCtx.destination);
+            noiseSrc.start(t);
+
+            // Sizzle
+            const sizzLen = audioCtx.sampleRate * 4;
+            const sizzBuf = audioCtx.createBuffer(1, sizzLen, audioCtx.sampleRate);
+            const sd = sizzBuf.getChannelData(0);
+            for (let i = 0; i < sizzLen; i++) {
+                sd[i] = Math.random() > 0.997 ? (Math.random() * 2 - 1) * 0.8 : 0;
+            }
+            const sizzSrc = audioCtx.createBufferSource();
+            sizzSrc.buffer = sizzBuf;
+            const sizzHPF = audioCtx.createBiquadFilter();
+            sizzHPF.type = 'highpass';
+            sizzHPF.frequency.value = 4000;
+            const sizzGain = audioCtx.createGain();
+            sizzGain.gain.setValueAtTime(0, t);
+            sizzGain.gain.linearRampToValueAtTime(0.15, t + 1.2);
+            sizzGain.gain.setValueAtTime(0.15, t + 2);
+            sizzGain.gain.exponentialRampToValueAtTime(0.01, t + 4);
+            sizzSrc.connect(sizzHPF);
+            sizzHPF.connect(sizzGain);
+            sizzGain.connect(audioCtx.destination);
+            sizzSrc.start(t);
+        }
+
+        // ===== BUILD REVEAL HTML =====
+        function buildDetailsHTML(course) {
+            let html = '';
+            html += `<div class="info-line">${course.prof}  ·  ${course.inst}</div>`;
+            html += `<div class="info-line">${course.dur}  ·  Starts ${course.start}</div>`;
+
+            if (course.totals) {
+                html += `<div class="section-label">— All-Time —</div>`;
+                html += `<div class="totals">Enrolled: ${course.totals.enrolled}  |  Registered: ${course.totals.registered}  |  Certified: ${course.totals.certified}</div>`;
+
+                html += `<div class="section-label">— Session History —</div>`;
+                html += `<table class="stats-table">`;
+                html += `<thead><tr>
+                    <th>Session</th>
+                    <th>Enrolled</th>
+                    <th>Certified</th>
+                    <th>Avg</th>
+                    <th>Min</th>
+                    <th>Max</th>
+                    <th>Std Dev</th>
+                    <th>Toppers</th>
+                </tr></thead><tbody>`;
+
+                for (const s of course.sessions) {
+                    html += `<tr>
+                        <td>${s.period}</td>
+                        <td>${s.enrolled.toLocaleString()}</td>
+                        <td>${s.certified.toLocaleString()}</td>
+                        <td>${s.avg}</td>
+                        <td>${s.min}</td>
+                        <td>${s.max}</td>
+                        <td>${s.sd}</td>
+                        <td>${s.toppers}</td>
+                    </tr>`;
+                }
+
+                html += `</tbody></table>`;
+            } else {
+                html += `<div class="section-label" style="margin-top:20px;">New course — no examination data available yet.</div>`;
+            }
+
+            return html;
+        }
+
+        // ===== REVEAL =====
+        function revealCourse(index) {
+            const course = courses[index];
+            magicTitle.textContent = course.title;
+            magicDetails.innerHTML = buildDetailsHTML(course);
+
+            // Reset scroll state
+            magicContainer.classList.remove('scrollable');
+
+            // Sound
+            playMagicSound();
+
+            // Restart CSS animations
+            container.classList.remove('active');
+            void container.offsetWidth;
+            container.classList.add('active');
+
+            // SVG displacement
+            burnAnim.beginElement();
+
+            // Enable scrolling after burn animation completes
+            setTimeout(() => {
+                magicContainer.classList.add('scrollable');
+            }, 3600);
+        }
+
+        function resetUI() {
+            container.classList.remove('active');
+            magicContainer.classList.remove('scrollable');
+        }
+    </script>
+</body>
+
+</html>
